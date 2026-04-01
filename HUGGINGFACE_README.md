@@ -28,7 +28,7 @@ Unified dataset combining four major US disaster categories from government sour
 
 ## Dataset Structure
 
-[Check the demo notebook for data exploration examples]
+See `demo_notebook.ipynb` for data exploration examples.
 
 ## Usage
 
