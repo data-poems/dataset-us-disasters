@@ -168,11 +168,9 @@ def build_metadata(records: list) -> dict:
         },
         'notes': [
             'Records are retained as supplied; aviation event IDs can repeat.',
-            'Aviation dates have year-only precision stored as YYYY-01-01.',
-            'Shipwreck dates include null, partial, approximate, and truncated text.',
-            'Storm fatalities, injuries, and non-null magnitudes are stored as strings.',
-            'Earthquake dates are ISO strings; depth_km is unpopulated in the published payload.',
-            'Coordinates include locations outside the United States.',
+            'Date ranges describe stored values, not source date precision.',
+            'Per-category field coverage reports stored types and nonempty counts.',
+            'Coordinates are not filtered to the United States.',
         ],
     }
 

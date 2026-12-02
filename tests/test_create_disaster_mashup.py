@@ -98,6 +98,38 @@ class MergerTests(unittest.TestCase):
         self.assertEqual(stats['iso_date_range'], ['2000-01-01', '2000-01-01'])
         self.assertEqual(stats['year_range'], [1435, 2000])
 
+    def test_rebuilt_metadata_does_not_assume_published_snapshot_values(self):
+        self.inputs['aviation'].write_text(json.dumps([
+            {'latitude': 30, 'longitude': -80, 'date': '2025-05-20'},
+        ]))
+        self.inputs['storms'].write_text(json.dumps([
+            {'latitude': 30, 'longitude': -80, 'date': '2025-05-20',
+             'fatalities': 2, 'injuries': 3, 'magnitude': 4.5},
+        ]))
+        self.inputs['earthquakes'].write_text(json.dumps([
+            {'latitude': 30, 'longitude': -80, 'date': '2025-05', 'depth': 12},
+        ]))
+        self.run_merger(self.args())
+        rows = json.loads(self.output.read_text())
+        metadata = json.loads(self.metadata.read_text())
+        aviation = next(r for r in rows if r['category'] == 'aviation_accident')
+        self.assertEqual(aviation['date'], '2025-05-20')
+        self.assertEqual(metadata['categories']['aviation_accident']['iso_date_range'],
+                         ['2025-05-20', '2025-05-20'])
+        storm = next(r for r in rows if r['category'] == 'storm')
+        for field, value in (('fatalities', 2), ('injuries', 3), ('magnitude', 4.5)):
+            self.assertEqual(storm[field], value)
+            coverage = metadata['categories']['storm']['field_coverage'][field]
+            self.assertEqual(coverage['types'], {type(value).__name__: 1})
+        self.assertEqual(metadata['categories']['earthquake']['iso_date_count'], 0)
+        self.assertEqual(metadata['categories']['earthquake']['field_coverage']
+                         ['depth_km']['nonempty_count'], 1)
+        notes = ' '.join(metadata['notes'])
+        for snapshot_claim in ('year-only', 'stored as strings', 'unpopulated',
+                               'Earthquake dates are ISO strings',
+                               'Shipwreck dates include null'):
+            self.assertNotIn(snapshot_claim, notes)
+
 
 if __name__ == '__main__':
     unittest.main()

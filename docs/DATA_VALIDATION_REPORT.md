@@ -67,4 +67,6 @@ The payload retains these rows. A total of 48,592 would describe keeping one avi
 
 ## Limits
 
+These findings apply to the checked snapshot. On rebuilds, `create_disaster_mashup.py` calculates metadata from the output records; per-category field coverage reports the stored types and nonempty counts. Aviation dates can retain day precision, storm casualty fields can be numeric, and earthquake depths can be populated when supplied in the inputs. Stored dates alone do not establish source date precision.
+
 The metadata describes the retained values, including mixed types and partial dates. The dataset is not a complete disaster census, and differences in source coverage prevent treating raw category counts as comparable measures of risk. The missing source snapshots prevent exact reconstruction and independent provenance checks. See the README for the documented input format and rebuild command.
