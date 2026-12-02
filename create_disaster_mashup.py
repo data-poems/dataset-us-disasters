@@ -9,22 +9,19 @@ Combines multiple disaster data sources into a unified dataset:
 - USGS Significant Earthquakes (3,742)
 
 All sources are PUBLIC DOMAIN (US Government data).
-
-Author: Luke Steuber
 """
 
+import argparse
 import json
+from collections import Counter
 from pathlib import Path
-from datetime import datetime
+from datetime import date, datetime, timezone
 
-BASE_DIR = Path(__file__).parent.parent.parent
-
-# Data source paths
-SOURCES = {
-    'aviation_accidents': BASE_DIR / 'strange-places-mysterious-phenomena/individual/aviation_accidents.json',
-    'shipwrecks': BASE_DIR / 'strange-places-mysterious-phenomena/individual_complete/noaa_shipwrecks.json',
-    'storms': BASE_DIR / 'standalone-datasets/noaa-significant-storms/noaa_significant_storms.json',
-    'earthquakes': BASE_DIR / 'standalone-datasets/usgs-significant-earthquakes/usgs_significant_earthquakes.json',
+CATEGORIES = {
+    'aviation': 'aviation_accident',
+    'shipwrecks': 'shipwreck',
+    'storms': 'storm',
+    'earthquakes': 'earthquake',
 }
 
 def normalize_record(record: dict, category: str) -> dict:
@@ -47,6 +44,8 @@ def normalize_record(record: dict, category: str) -> dict:
 
     # Get date
     date = record.get('date', '')
+    if category == 'earthquake' and isinstance(date, (int, float)):
+        date = datetime.fromtimestamp(date, tz=timezone.utc).date().isoformat()
     if not date:
         year = record.get('year')
         if year and str(year) != '0':
@@ -96,12 +95,10 @@ def normalize_record(record: dict, category: str) -> dict:
 
 def load_and_normalize(source_path: Path, category: str) -> list:
     """Load a source file and normalize all records."""
-    if not source_path.exists():
-        print(f"  Warning: {source_path} not found")
-        return []
-
-    with open(source_path) as f:
+    with open(source_path, encoding='utf-8') as f:
         data = json.load(f)
+    if not isinstance(data, list) or not all(isinstance(r, dict) for r in data):
+        raise ValueError(f'{source_path}: expected a JSON array of objects')
 
     records = []
     for record in data:
@@ -112,7 +109,97 @@ def load_and_normalize(source_path: Path, category: str) -> list:
     return records
 
 
-def main():
+def summarize_records(records: list) -> dict:
+    """Describe stored values without coercing mixed or incomplete date formats."""
+    iso_dates = []
+    years = []
+    for record in records:
+        value = record.get('date')
+        if not isinstance(value, str):
+            continue
+        try:
+            if len(value) == 4 and value.isdigit():
+                years.append(date(int(value), 1, 1).year)
+            elif len(value) == 7 and value[4] == '-':
+                years.append(date.fromisoformat(value + '-01').year)
+            elif len(value) == 10:
+                parsed_date = date.fromisoformat(value)
+                if parsed_date.isoformat() != value:
+                    continue
+                iso_dates.append(value)
+                years.append(parsed_date.year)
+        except ValueError:
+            pass
+
+    fields = sorted({key for record in records for key in record})
+    ids = [r['event_id'] for r in records if r.get('event_id')]
+    id_counts = Counter(ids)
+    return {
+        'record_count': len(records),
+        'iso_date_count': len(iso_dates),
+        'iso_date_range': [min(iso_dates), max(iso_dates)] if iso_dates else None,
+        'year_range': [min(years), max(years)] if years else None,
+        'year_range_basis': 'Exact YYYY, valid YYYY-MM, or ISO YYYY-MM-DD values only',
+        'unique_event_ids': len(id_counts),
+        'repeated_event_ids': sum(count > 1 for count in id_counts.values()),
+        'extra_event_id_records': len(ids) - len(id_counts),
+        'field_coverage': {
+            key: {
+                'nonempty_count': sum(r.get(key) is not None and r.get(key) != '' for r in records),
+                'types': dict(sorted(Counter(
+                    type(r[key]).__name__ for r in records if key in r
+                ).items())),
+            } for key in fields
+        },
+    }
+
+
+def build_metadata(records: list) -> dict:
+    """Create metadata from the payload that is actually being written."""
+    return {
+        'dataset_name': 'US Disasters Mashup',
+        'description': 'Aviation accidents, shipwrecks, severe storms, and earthquakes',
+        'license': 'CC0-1.0',
+        'source': 'NTSB aviation, NOAA AWOIS shipwrecks, NOAA Storm Events, USGS earthquakes (as documented by the original collection)',
+        **summarize_records(records),
+        'categories': {
+            category: summarize_records([r for r in records if r['category'] == category])
+            for category in sorted({r['category'] for r in records})
+        },
+        'notes': [
+            'Records are retained as supplied; aviation event IDs can repeat.',
+            'Aviation dates have year-only precision stored as YYYY-01-01.',
+            'Shipwreck dates include null, partial, approximate, and truncated text.',
+            'Storm fatalities, injuries, and non-null magnitudes are stored as strings.',
+            'Earthquake dates are ISO strings; depth_km is unpopulated in the published payload.',
+            'Coordinates include locations outside the United States.',
+        ],
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in CATEGORIES:
+        parser.add_argument(f'--{key}', type=Path, required=True, help='Source JSON array')
+    parser.add_argument('--output', type=Path,
+                        default=Path(__file__).parent / 'disasters_mashup.json')
+    parser.add_argument('--metadata', type=Path,
+                        help='Defaults to <output stem>_metadata.json beside the output')
+    args = parser.parse_args(argv)
+    sources = {key: getattr(args, key) for key in CATEGORIES}
+    missing = [str(path) for path in sources.values() if not path.is_file()]
+    if missing:
+        parser.error('Missing input files: ' + ', '.join(missing))
+    output_path = args.output
+    meta_path = args.metadata or output_path.with_name(output_path.stem + '_metadata.json')
+    input_paths = {p.resolve() for p in sources.values()}
+    if output_path.resolve() in input_paths or meta_path.resolve() in input_paths:
+        parser.error('Output paths must not overwrite inputs')
+    if output_path.resolve() == meta_path.resolve():
+        parser.error('Dataset and metadata output paths must differ')
+    if not output_path.parent.is_dir() or not meta_path.parent.is_dir():
+        parser.error('Output directories must already exist')
+
     print("=" * 60)
     print("DISASTER MASHUP DATASET CREATOR")
     print("=" * 60)
@@ -120,17 +207,14 @@ def main():
     all_records = []
 
     # Load each source
-    categories = {
-        'aviation_accidents': 'aviation_accident',
-        'shipwrecks': 'shipwreck',
-        'storms': 'storm',
-        'earthquakes': 'earthquake',
-    }
-
-    for source_key, category in categories.items():
+    for source_key, category in CATEGORIES.items():
         print(f"\nLoading {source_key}...")
-        source_path = SOURCES[source_key]
-        records = load_and_normalize(source_path, category)
+        try:
+            records = load_and_normalize(sources[source_key], category)
+            if not records:
+                raise ValueError(f'{source_key}: no records with usable coordinates')
+        except (OSError, ValueError, TypeError, AttributeError, OverflowError) as exc:
+            parser.error(str(exc))
         print(f"  Loaded {len(records):,} records")
         all_records.extend(records)
 
@@ -138,67 +222,20 @@ def main():
     print(f"TOTAL RECORDS: {len(all_records):,}")
 
     # Count by category
-    from collections import Counter
     cat_counts = Counter(r['category'] for r in all_records)
     for cat, count in sorted(cat_counts.items()):
         print(f"  {cat}: {count:,}")
 
-    # Save output
-    output_dir = Path(__file__).parent
-    output_dir.mkdir(exist_ok=True)
-
-    output_path = output_dir / 'disasters_mashup.json'
-    with open(output_path, 'w') as f:
-        json.dump(all_records, f, indent=None, ensure_ascii=False)
+    # Validate and serialize everything before opening either output for writing.
+    metadata = build_metadata(all_records)
+    payload = json.dumps(all_records, ensure_ascii=False, allow_nan=False)
+    metadata_payload = json.dumps(metadata, indent=2, allow_nan=False) + '\n'
+    output_path.write_text(payload, encoding='utf-8')
 
     print(f"\nSaved to: {output_path}")
     print(f"File size: {output_path.stat().st_size / 1024 / 1024:.2f} MB")
 
-    # Create metadata
-    metadata = {
-        'title': 'US Disasters Mashup',
-        'description': 'Unified dataset of aviation accidents, shipwrecks, severe storms, and earthquakes',
-        'record_count': len(all_records),
-        'categories': dict(cat_counts),
-        'sources': {
-            'aviation_accidents': {
-                'source': 'NTSB Aviation Accident Database',
-                'url': 'https://www.ntsb.gov/safety/data',
-                'license': 'Public Domain (US Government)'
-            },
-            'shipwrecks': {
-                'source': 'NOAA AWOIS Database',
-                'url': 'https://www.nauticalcharts.noaa.gov/data/wrecks-and-obstructions.html',
-                'license': 'Public Domain (US Government)'
-            },
-            'storms': {
-                'source': 'NOAA Storm Events Database',
-                'url': 'https://www.ncdc.noaa.gov/stormevents/',
-                'license': 'Public Domain (US Government)'
-            },
-            'earthquakes': {
-                'source': 'USGS Earthquake Hazards Program',
-                'url': 'https://earthquake.usgs.gov/',
-                'license': 'Public Domain (US Government)'
-            }
-        },
-        'created': datetime.now().isoformat(),
-        'schema': {
-            'category': 'Disaster type (aviation_accident, shipwreck, storm, earthquake)',
-            'latitude': 'Decimal degrees (-90 to 90)',
-            'longitude': 'Decimal degrees (-180 to 180)',
-            'name': 'Event name or location',
-            'date': 'Event date (YYYY-MM-DD)',
-            'subcategory': 'Specific type within category',
-            'magnitude': 'For earthquakes/storms: magnitude/intensity',
-            'fatalities': 'Number of deaths (storms)',
-            'injuries': 'Number of injuries (storms)'
-        }
-    }
-
-    meta_path = output_dir / 'metadata.json'
-    with open(meta_path, 'w') as f:
-        json.dump(metadata, f, indent=2)
+    meta_path.write_text(metadata_payload, encoding='utf-8')
 
     print(f"Metadata saved to: {meta_path}")
 
