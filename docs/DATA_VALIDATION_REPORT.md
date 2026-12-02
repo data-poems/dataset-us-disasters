@@ -1,116 +1,72 @@
 # Data Validation Report: US Disasters Mashup
 
-**Validated**: 2026-02-14
-**Dataset**: disasters_mashup.json (13 MB, 54,575 records)
-**Verdict**: Authentic government data with known quality issues
+**Checked locally**: 2026-12-02
 
-## Summary
+**Dataset**: `disasters_mashup.json`, 13,076,229 bytes, 54,575 records
 
-54,575 records from four US government sources, all verified as authentic. Category-specific fields are well-populated where they apply. Two significant quality issues: aviation dates are truncated to year-only precision, and ~5,983 duplicate aviation records exist.
+**SHA-256**: `d9c14a9fcc02be4021049465e0a4af8f46f2ebfa13373a220ac7c80e8b51201e`
 
-## Dataset Composition
+I checked the retained JSON payload offline. These findings describe its contents; they do not independently establish source authenticity, geographic accuracy, or completeness. The original collection identifies four government sources. No source snapshots are included for comparison.
 
-| Category | Records | % | Source |
-|----------|---------|---|--------|
-| Aviation Accidents | 32,410 | 59.4% | NTSB |
-| Severe Storms | 14,770 | 27.1% | NOAA Storm Events |
-| Earthquakes | 3,742 | 6.9% | USGS |
-| Shipwrecks | 3,653 | 6.7% | NOAA AWOIS |
+## Dataset Composition and Dates
 
-## Field Coverage
+| Category | Records | Share | Date coverage |
+|----------|---------|-------|---------------|
+| Aviation accidents | 32,410 | 59.4% | 1974-01-01 through 2018-01-01; year-only precision |
+| Severe storms | 14,770 | 27.1% | 1950-01-03 through 2025-10-30 |
+| Earthquakes | 3,742 | 6.9% | 2000-01-01 through 2025-12-21 |
+| Shipwrecks | 3,653 | 6.7% | 519 nonempty dates, including partial and truncated text |
 
-Fields are category-specific. Core fields (category, latitude, longitude, name, subcategory) are 100% populated across all records.
+All earthquake dates are already ISO `YYYY-MM-DD` strings, rather than Unix timestamps. All storm and aviation dates are also valid ISO strings. The January 1 aviation dates represent years; date-like prefixes in event IDs have not been verified as accident dates.
 
-| Field | Coverage | Present In |
-|-------|----------|-----------|
-| category | 100% | All |
-| latitude | 100% | All |
-| longitude | 100% | All |
-| name | 100% | All (e.g., "Tornado in OKLAHOMA, KIOWA") |
-| subcategory | 100% | All (e.g., Tornado, Flash Flood, seismic, maritime, aviation) |
-| date | 94.3% | All except some historical shipwrecks |
-| aircraft_type | 59.4% | Aviation only (100% of aviation records) |
-| event_id | 59.4% | Aviation only (NTSB event IDs) |
-| magnitude | 19.9% | Storms (Fujita/EF scale) + Earthquakes (Richter) |
-| fatalities | 27.1% | Storms only |
-| injuries | 27.1% | Storms only |
-| damage | 26.4% | Storms only (text: "250K", "1.5M") |
-| state | 27.1% | Storms only |
-| depth_km | 0% | Field exists but all values null |
-| vessel_type | 0.6% | Shipwrecks, sparsely populated |
-| cargo | <0.1% | Shipwrecks, almost empty |
+Shipwrecks have 3,134 null dates (85.8%). Of the 519 nonempty values, only 219 are valid ISO dates, from 1639-07-16 through 2025-07-24. Exact year strings and valid year-month or ISO dates span 1435-2025. This range excludes ambiguous text such as `~1700`, truncated dates, and `fix me`; it is not a complete temporal extent. The merger truncates string dates to ten characters.
 
-## Coordinate Validation
+## Field Coverage and Types
 
-- **100% populated**, zero missing
-- Latitude range: -77.4 to 82.2
-- Longitude range: -179.3 to 178.8
-- Coordinate precision: 5-6 decimal places (meter-level, consistent with GPS/survey data)
-- Round coordinates: <1% (rules out synthetic generation)
-- ~3,200 records outside CONUS bounds: expected for Hawaii, Alaska, territories, international aviation/maritime
+Nonempty means present, non-null, and not an empty string. A string `"0"` counts as populated. Category-specific fields are absent from other categories.
 
-## Date Quality Issues
+| Field | Nonempty records | Coverage | Stored types |
+|-------|------------------|----------|--------------|
+| category, latitude, longitude, name, subcategory | 54,575 each | 100% | Strings, except numeric coordinates |
+| date | 51,441 | 94.3% | String or null |
+| aircraft_type, event_id | 32,410 each | 59.4% | String |
+| magnitude | 10,864 | 19.9% | Storms: string or null; earthquakes: number |
+| fatalities, injuries, state | 14,770 each | 27.1% | String |
+| damage | 14,402 | 26.4% | String, including values such as `250K` |
+| vessel_type | 342 | 0.6% | String |
+| cargo | 21 | <0.1% | String |
+| depth_km | 0 | 0% | Null |
 
-**Storms**: ISO 8601 dates with day precision (e.g., `1950-04-28`). Range: 1950-2025. Clean.
+Storm fatalities total 10,171 and injuries total 92,921 after conversion to integers. These totals include the retained rows and apply only to storms. Aviation casualty fields are absent. The notebook converts both casualty columns before numeric comparisons and sums.
 
-**Shipwrecks**: Mixed formats (`MM-DD-YYYY` or null). 85.8% missing dates. Historical records dating to the 1600s. Expected for archival maritime data.
-
-**Aviation**: All 32,410 dates truncated to `YYYY-01-01`. The real dates appear embedded in the event IDs (e.g., event_id `20121010X84549` suggests Oct 10, 2012, but date field shows `2012-01-01`). This is a processing artifact, not fake data.
-
-**Earthquakes**: Unix timestamps (e.g., `1766311037`). Consistent with USGS API output format. Not converted to ISO 8601.
+Latitude ranges from -77.42499 to 82.171136; longitude ranges from -179.283333 to 178.827866. All coordinates are numeric and within geographic bounds. Locations include areas outside the United States. Decimal precision alone does not establish location accuracy.
 
 ## Duplicate Records
 
-- 4,763 duplicate event IDs among aviation records
-- 5,983 total extra records (some IDs appear 3+ times)
-- Duplicates are exact copies (same coordinates, dates, all fields)
-- Likely caused by overlapping source files during the original collection
-- 18% duplication rate among records with event IDs
+- 32,410 aviation rows contain 26,427 distinct event IDs.
+- 4,763 event IDs occur more than once, accounting for 5,983 extra rows.
+- 321 repeated IDs have rows that differ in at least one field.
+- Across the entire payload, 5,700 rows are exact repeats of another row.
 
-## Synthetic Data Check
+The payload retains these rows. A total of 48,592 would describe keeping one aviation row per event ID alongside all other categories, not the published payload. Removing rows by event ID requires deciding which differing records to retain.
 
-No synthetic data indicators found:
+## Storm Subcategories
 
-- Record counts are non-round (32,410 / 14,770 / 3,742 / 3,653)
-- Geographic distribution matches known patterns (tornado alley, Pacific seismic belt, coastal aviation corridors)
-- Storm subcategories show realistic distribution (Tornado: 6,334; Flash Flood: 2,358; Thunderstorm Wind: 2,257)
-- Earthquake magnitudes range 4.5-8.2 with realistic distribution
-- NTSB event IDs follow the official NTSB Event ID format (YYYYMMDD + sequence)
-- Storm damage values use NOAA's text format conventions ("250K", "1.5M")
+| Subcategory | Records |
+|-------------|---------|
+| Tornado | 6,334 |
+| Flash Flood | 2,358 |
+| Thunderstorm Wind | 2,257 |
+| Flood | 1,777 |
+| Hail | 1,246 |
+| Lightning | 574 |
+| Heavy Rain | 99 |
+| Marine Strong Wind | 43 |
+| Debris Flow | 43 |
+| Marine Thunderstorm Wind | 25 |
 
-## Storm Subcategory Breakdown
+## Limits
 
-Top 10 storm types (from `subcategory` field):
-1. Tornado: 6,334
-2. Flash Flood: 2,358
-3. Thunderstorm Wind: 2,257
-4. Flood: 1,777
-5. Hail: 1,246
-6. Lightning: 574
-7. Heavy Rain: 99
-8. Marine Strong Wind: 43
-9. Debris Flow: 43
-10. Marine Thunderstorm Wind: 25
+These findings apply to the checked snapshot. On rebuilds, `create_disaster_mashup.py` calculates metadata from the output records; per-category field coverage reports the stored types and nonempty counts. Aviation dates can retain day precision, storm casualty fields can be numeric, and earthquake depths can be populated when supplied in the inputs. Stored dates alone do not establish source date precision.
 
-## Known Issues
-
-| Issue | Severity | Notes |
-|-------|----------|-------|
-| Aviation dates year-only | High | Real dates recoverable from event IDs |
-| 5,983 duplicate records | Medium | Deduplication on event_id would fix |
-| Earthquake dates as timestamps | Medium | Valid data, just not human-readable |
-| depth_km always null | Low | Field exists but never populated |
-| cargo/vessel_type sparse | Low | Most shipwreck records lack this detail |
-
-## Overall Assessment
-
-| Metric | Score |
-|--------|-------|
-| Source authenticity | 10/10 |
-| Coordinate quality | 9/10 |
-| Category-specific metadata | 8/10 |
-| Date quality | 6/10 |
-| Data cleanliness (duplicates) | 7/10 |
-| Overall | 8/10 |
-
-**Verdict**: Authentic data from four government APIs. Well-structured with category-specific fields (storms have casualties and damage, aviation has aircraft types and NTSB IDs, earthquakes have magnitude). Two improvement opportunities: deduplicate aviation records and recover full dates from event IDs.
+The metadata describes the retained values, including mixed types and partial dates. The dataset is not a complete disaster census, and differences in source coverage prevent treating raw category counts as comparable measures of risk. The missing source snapshots prevent exact reconstruction and independent provenance checks. See the README for the documented input format and rebuild command.

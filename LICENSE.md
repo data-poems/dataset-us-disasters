@@ -25,9 +25,3 @@ All source data is from US Government agencies and is in the public domain:
 - **Source**: USGS Earthquake Hazards Program
 - **URL**: https://earthquake.usgs.gov/
 - **License**: Public Domain (US Government Work)
-
-## Attribution
-
-While not legally required, attribution is appreciated:
-- **Dataset Author**: Luke Steuber
-- **Contact**: @lukesteuber.com (Bluesky)
