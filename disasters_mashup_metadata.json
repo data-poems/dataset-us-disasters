@@ -1,3 +1,333 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:a3978ddf3904e5d8c6b839ba84ebad4fa572a59d0f8c6d0403e28de5d293a1fd
-size 8851
+{
+  "dataset_name": "US Disasters Mashup",
+  "description": "Aviation accidents, severe storms, and earthquakes",
+  "license": "CC0-1.0",
+  "source": "NTSB aviation, NOAA Storm Events, USGS earthquakes (as documented by the original collection)",
+  "record_count": 45222,
+  "iso_date_count": 45222,
+  "iso_date_range": [
+    "1950-01-03",
+    "2025-12-21"
+  ],
+  "year_range": [
+    1950,
+    2025
+  ],
+  "year_range_basis": "Exact YYYY, valid YYYY-MM, or ISO YYYY-MM-DD values only",
+  "unique_event_ids": 26427,
+  "repeated_event_ids": 321,
+  "extra_event_id_records": 323,
+  "field_coverage": {
+    "aircraft_type": {
+      "nonempty_count": 26750,
+      "types": {
+        "str": 26750
+      }
+    },
+    "category": {
+      "nonempty_count": 45222,
+      "types": {
+        "str": 45222
+      }
+    },
+    "damage": {
+      "nonempty_count": 14364,
+      "types": {
+        "str": 14731
+      }
+    },
+    "date": {
+      "nonempty_count": 45222,
+      "types": {
+        "str": 45222
+      }
+    },
+    "depth_km": {
+      "nonempty_count": 0,
+      "types": {
+        "NoneType": 3741
+      }
+    },
+    "event_id": {
+      "nonempty_count": 26750,
+      "types": {
+        "str": 26750
+      }
+    },
+    "fatalities": {
+      "nonempty_count": 14731,
+      "types": {
+        "str": 14731
+      }
+    },
+    "injuries": {
+      "nonempty_count": 14731,
+      "types": {
+        "str": 14731
+      }
+    },
+    "latitude": {
+      "nonempty_count": 45222,
+      "types": {
+        "float": 45222
+      }
+    },
+    "longitude": {
+      "nonempty_count": 45222,
+      "types": {
+        "float": 45222
+      }
+    },
+    "magnitude": {
+      "nonempty_count": 10832,
+      "types": {
+        "NoneType": 7640,
+        "float": 3741,
+        "str": 7091
+      }
+    },
+    "name": {
+      "nonempty_count": 45222,
+      "types": {
+        "str": 45222
+      }
+    },
+    "state": {
+      "nonempty_count": 14731,
+      "types": {
+        "str": 14731
+      }
+    },
+    "subcategory": {
+      "nonempty_count": 45222,
+      "types": {
+        "str": 45222
+      }
+    }
+  },
+  "categories": {
+    "aviation_accident": {
+      "record_count": 26750,
+      "iso_date_count": 26750,
+      "iso_date_range": [
+        "1974-01-01",
+        "2018-01-01"
+      ],
+      "year_range": [
+        1974,
+        2018
+      ],
+      "year_range_basis": "Exact YYYY, valid YYYY-MM, or ISO YYYY-MM-DD values only",
+      "unique_event_ids": 26427,
+      "repeated_event_ids": 321,
+      "extra_event_id_records": 323,
+      "field_coverage": {
+        "aircraft_type": {
+          "nonempty_count": 26750,
+          "types": {
+            "str": 26750
+          }
+        },
+        "category": {
+          "nonempty_count": 26750,
+          "types": {
+            "str": 26750
+          }
+        },
+        "date": {
+          "nonempty_count": 26750,
+          "types": {
+            "str": 26750
+          }
+        },
+        "event_id": {
+          "nonempty_count": 26750,
+          "types": {
+            "str": 26750
+          }
+        },
+        "latitude": {
+          "nonempty_count": 26750,
+          "types": {
+            "float": 26750
+          }
+        },
+        "longitude": {
+          "nonempty_count": 26750,
+          "types": {
+            "float": 26750
+          }
+        },
+        "name": {
+          "nonempty_count": 26750,
+          "types": {
+            "str": 26750
+          }
+        },
+        "subcategory": {
+          "nonempty_count": 26750,
+          "types": {
+            "str": 26750
+          }
+        }
+      }
+    },
+    "earthquake": {
+      "record_count": 3741,
+      "iso_date_count": 3741,
+      "iso_date_range": [
+        "2000-01-01",
+        "2025-12-21"
+      ],
+      "year_range": [
+        2000,
+        2025
+      ],
+      "year_range_basis": "Exact YYYY, valid YYYY-MM, or ISO YYYY-MM-DD values only",
+      "unique_event_ids": 0,
+      "repeated_event_ids": 0,
+      "extra_event_id_records": 0,
+      "field_coverage": {
+        "category": {
+          "nonempty_count": 3741,
+          "types": {
+            "str": 3741
+          }
+        },
+        "date": {
+          "nonempty_count": 3741,
+          "types": {
+            "str": 3741
+          }
+        },
+        "depth_km": {
+          "nonempty_count": 0,
+          "types": {
+            "NoneType": 3741
+          }
+        },
+        "latitude": {
+          "nonempty_count": 3741,
+          "types": {
+            "float": 3741
+          }
+        },
+        "longitude": {
+          "nonempty_count": 3741,
+          "types": {
+            "float": 3741
+          }
+        },
+        "magnitude": {
+          "nonempty_count": 3741,
+          "types": {
+            "float": 3741
+          }
+        },
+        "name": {
+          "nonempty_count": 3741,
+          "types": {
+            "str": 3741
+          }
+        },
+        "subcategory": {
+          "nonempty_count": 3741,
+          "types": {
+            "str": 3741
+          }
+        }
+      }
+    },
+    "storm": {
+      "record_count": 14731,
+      "iso_date_count": 14731,
+      "iso_date_range": [
+        "1950-01-03",
+        "2025-10-30"
+      ],
+      "year_range": [
+        1950,
+        2025
+      ],
+      "year_range_basis": "Exact YYYY, valid YYYY-MM, or ISO YYYY-MM-DD values only",
+      "unique_event_ids": 0,
+      "repeated_event_ids": 0,
+      "extra_event_id_records": 0,
+      "field_coverage": {
+        "category": {
+          "nonempty_count": 14731,
+          "types": {
+            "str": 14731
+          }
+        },
+        "damage": {
+          "nonempty_count": 14364,
+          "types": {
+            "str": 14731
+          }
+        },
+        "date": {
+          "nonempty_count": 14731,
+          "types": {
+            "str": 14731
+          }
+        },
+        "fatalities": {
+          "nonempty_count": 14731,
+          "types": {
+            "str": 14731
+          }
+        },
+        "injuries": {
+          "nonempty_count": 14731,
+          "types": {
+            "str": 14731
+          }
+        },
+        "latitude": {
+          "nonempty_count": 14731,
+          "types": {
+            "float": 14731
+          }
+        },
+        "longitude": {
+          "nonempty_count": 14731,
+          "types": {
+            "float": 14731
+          }
+        },
+        "magnitude": {
+          "nonempty_count": 7091,
+          "types": {
+            "NoneType": 7640,
+            "str": 7091
+          }
+        },
+        "name": {
+          "nonempty_count": 14731,
+          "types": {
+            "str": 14731
+          }
+        },
+        "state": {
+          "nonempty_count": 14731,
+          "types": {
+            "str": 14731
+          }
+        },
+        "subcategory": {
+          "nonempty_count": 14731,
+          "types": {
+            "str": 14731
+          }
+        }
+      }
+    }
+  },
+  "notes": [
+    "Exact repeats are dropped; aviation event IDs can still repeat on rows that differ.",
+    "Date ranges describe stored values, not source date precision.",
+    "Per-category field coverage reports stored types and nonempty counts.",
+    "Coordinates are not filtered to the United States."
+  ]
+}
