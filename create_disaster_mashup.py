@@ -3,10 +3,11 @@
 Disaster Mashup Dataset Creator
 
 Combines multiple disaster data sources into a unified dataset:
-- NTSB Aviation Accidents (32,410)
-- NOAA Shipwrecks (3,653)
-- NOAA Significant Storms (14,770)
-- USGS Significant Earthquakes (3,742)
+- NTSB Aviation Accidents (26,750)
+- NOAA Significant Storms (14,731)
+- USGS Significant Earthquakes (3,741)
+
+Rows that exactly repeat an earlier row are dropped.
 
 All sources are PUBLIC DOMAIN (US Government data).
 """
@@ -19,7 +20,6 @@ from datetime import date, datetime, timezone
 
 CATEGORIES = {
     'aviation': 'aviation_accident',
-    'shipwrecks': 'shipwreck',
     'storms': 'storm',
     'earthquakes': 'earthquake',
 }
@@ -72,11 +72,6 @@ def normalize_record(record: dict, category: str) -> dict:
         normalized['aircraft_type'] = record.get('aircraft_make', '') + ' ' + record.get('aircraft_model', '')
         normalized['event_id'] = record.get('event_id')
 
-    elif category == 'shipwreck':
-        normalized['subcategory'] = 'maritime'
-        normalized['vessel_type'] = record.get('vessel_type')
-        normalized['cargo'] = record.get('cargo')
-
     elif category == 'storm':
         normalized['subcategory'] = record.get('event_type', 'storm')
         normalized['magnitude'] = record.get('magnitude')
@@ -107,6 +102,18 @@ def load_and_normalize(source_path: Path, category: str) -> list:
             records.append(normalized)
 
     return records
+
+
+def drop_exact_repeats(records: list) -> list:
+    """Keep the first of any rows that match in every field."""
+    seen = set()
+    kept = []
+    for record in records:
+        key = json.dumps(record, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            kept.append(record)
+    return kept
 
 
 def summarize_records(records: list) -> dict:
@@ -158,16 +165,16 @@ def build_metadata(records: list) -> dict:
     """Create metadata from the payload that is actually being written."""
     return {
         'dataset_name': 'US Disasters Mashup',
-        'description': 'Aviation accidents, shipwrecks, severe storms, and earthquakes',
+        'description': 'Aviation accidents, severe storms, and earthquakes',
         'license': 'CC0-1.0',
-        'source': 'NTSB aviation, NOAA AWOIS shipwrecks, NOAA Storm Events, USGS earthquakes (as documented by the original collection)',
+        'source': 'NTSB aviation, NOAA Storm Events, USGS earthquakes (as documented by the original collection)',
         **summarize_records(records),
         'categories': {
             category: summarize_records([r for r in records if r['category'] == category])
             for category in sorted({r['category'] for r in records})
         },
         'notes': [
-            'Records are retained as supplied; aviation event IDs can repeat.',
+            'Exact repeats are dropped; aviation event IDs can still repeat on rows that differ.',
             'Date ranges describe stored values, not source date precision.',
             'Per-category field coverage reports stored types and nonempty counts.',
             'Coordinates are not filtered to the United States.',
@@ -215,6 +222,10 @@ def main(argv=None):
             parser.error(str(exc))
         print(f"  Loaded {len(records):,} records")
         all_records.extend(records)
+
+    loaded = len(all_records)
+    all_records = drop_exact_repeats(all_records)
+    print(f"\nDropped {loaded - len(all_records):,} exact repeats")
 
     print(f"\n{'='*60}")
     print(f"TOTAL RECORDS: {len(all_records):,}")

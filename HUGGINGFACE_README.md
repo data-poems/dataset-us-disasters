@@ -7,7 +7,6 @@ language:
 tags:
   - disasters
   - aviation
-  - shipwrecks
   - storms
   - earthquakes
   - geospatial
@@ -22,15 +21,22 @@ size_categories:
 
 # US Disasters Mashup
 
-54,575 records: plane crashes, shipwrecks, severe storms, earthquakes
+45,222 records: plane crashes, severe storms, earthquakes
 
-I combine NTSB aviation accidents, NOAA shipwrecks, NOAA severe storms, and USGS earthquakes into one geocoded JSON file. The payload retains 5,983 extra aviation rows with repeated event IDs, including IDs with differing rows. The source agencies are identified by the original collection.
+I combine NTSB aviation accidents, NOAA severe storms, and USGS earthquakes into one geocoded JSON file. The source agencies are identified by the original collection.
+
+## Corrected December 27, 2026
+
+Earlier copies had 54,575 records. If you use one, replace it.
+
+- **Shipwrecks are gone (3,653 records).** They were credited to NOAA under CC0, but they came from OpenStreetMap, which uses a different license. Most of them weren't in the United States.
+- **Exact repeats are gone (5,700 records).** 5,660 were aviation rows, 39 were storms, and one was an earthquake.
 
 ## Dataset Structure
 
-The 54,575 rows comprise 32,410 aviation records, 14,770 storms, 3,742 earthquakes, and 3,653 shipwrecks. Aviation dates have year-only precision (1974-2018); storms span 1950-2025 and earthquakes span 2000-2025. Shipwreck dates include missing, partial, and truncated text. Storm casualties and magnitudes are strings; earthquake magnitudes are numbers. Earthquake depth is always null. Coverage includes locations outside the United States.
+The 45,222 rows comprise 26,750 aviation records, 14,731 storms, and 3,741 earthquakes. 321 aviation event IDs appear on more than one row, and those rows differ. Aviation dates have year-only precision (1974-2018); storms span 1950-2025 and earthquakes span 2000-2025. Storm casualties and magnitudes are strings; earthquake magnitudes are numbers. Earthquake depth is always null. Coverage includes locations outside the United States.
 
-See [the README](https://github.com/data-poems/dataset-us-disasters#retrieve-and-explore) for Git LFS retrieval, notebook requirements, source acquisition, and rebuilding. The four merger inputs are not included.
+See [the README](https://github.com/data-poems/dataset-us-disasters#retrieve-and-explore) for retrieval, notebook requirements, source acquisition, and rebuilding. The three merger inputs are not included.
 
 ## Usage
 

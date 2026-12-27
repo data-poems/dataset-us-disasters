@@ -1,3 +1,78 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:b88708d0cd19f91218e45931819226f2b5fe3c356271358d711a3b3e7523b6ae
-size 1814
+{
+  "dataset_name": "US Disasters Mashup: aviation records",
+  "data_file": "disasters_mashup.json",
+  "category": "aviation_accident",
+  "source": "NTSB Aviation Accident Database (as documented by the original collection)",
+  "source_url": "https://www.ntsb.gov/safety/data",
+  "license": "CC0-1.0",
+  "record_count": 26750,
+  "iso_date_count": 26750,
+  "iso_date_range": [
+    "1974-01-01",
+    "2018-01-01"
+  ],
+  "year_range": [
+    1974,
+    2018
+  ],
+  "year_range_basis": "Exact YYYY, valid YYYY-MM, or ISO YYYY-MM-DD values only",
+  "unique_event_ids": 26427,
+  "repeated_event_ids": 321,
+  "extra_event_id_records": 323,
+  "field_coverage": {
+    "aircraft_type": {
+      "nonempty_count": 26750,
+      "types": {
+        "str": 26750
+      }
+    },
+    "category": {
+      "nonempty_count": 26750,
+      "types": {
+        "str": 26750
+      }
+    },
+    "date": {
+      "nonempty_count": 26750,
+      "types": {
+        "str": 26750
+      }
+    },
+    "event_id": {
+      "nonempty_count": 26750,
+      "types": {
+        "str": 26750
+      }
+    },
+    "latitude": {
+      "nonempty_count": 26750,
+      "types": {
+        "float": 26750
+      }
+    },
+    "longitude": {
+      "nonempty_count": 26750,
+      "types": {
+        "float": 26750
+      }
+    },
+    "name": {
+      "nonempty_count": 26750,
+      "types": {
+        "str": 26750
+      }
+    },
+    "subcategory": {
+      "nonempty_count": 26750,
+      "types": {
+        "str": 26750
+      }
+    }
+  },
+  "notes": [
+    "This describes the aviation subset of the mashup, not a separate historical airplane-crash CSV.",
+    "Dates have year-only precision stored as YYYY-01-01.",
+    "Exact repeats are removed. 321 event IDs still appear on more than one row, and those rows differ; deduplicating by ID discards information.",
+    "Aviation casualty fields are not included."
+  ]
+}

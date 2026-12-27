@@ -11,11 +11,6 @@ All source data is from US Government agencies and is in the public domain:
 - **URL**: https://www.ntsb.gov/safety/data
 - **License**: Public Domain (US Government Work)
 
-### NOAA Shipwrecks (AWOIS)
-- **Source**: NOAA Office of Coast Survey
-- **URL**: https://www.nauticalcharts.noaa.gov/data/wrecks-and-obstructions.html
-- **License**: Public Domain (US Government Work)
-
 ### NOAA Storm Events
 - **Source**: NOAA National Centers for Environmental Information
 - **URL**: https://www.ncdc.noaa.gov/stormevents/

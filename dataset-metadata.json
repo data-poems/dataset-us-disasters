@@ -1,3 +1,23 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:1ba74f5a77bef07fa40cbb8f396adf5c7abad8dd488bdc1242bb51cba43043d5
-size 754
+{
+  "title": "US Disasters Mashup",
+  "id": "lucassteuber/us-disasters-mashup",
+  "licenses": [
+    {
+      "name": "CC0-1.0"
+    }
+  ],
+  "subtitle": "45,222 US plane accidents, severe storms and earthquakes, 1950 to 2025",
+  "description": "A dataset combining NTSB aviation accidents, NOAA severe storms, and USGS earthquakes, as documented by the original collection. Corrected December 27, 2026: 3,653 shipwreck records and 5,700 exact repeats were removed. Dates and field types vary by category. Released under CC0-1.0.",
+  "isPrivate": false,
+  "keywords": [
+    "disasters",
+    "aviation",
+    "storms",
+    "earthquakes",
+    "geospatial",
+    "united-states",
+    "safety",
+    "natural-disasters",
+    "accidents"
+  ]
+}

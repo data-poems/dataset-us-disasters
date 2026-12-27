@@ -18,7 +18,7 @@ class MergerTests(unittest.TestCase):
         self.output.write_text('existing dataset')
         self.metadata.write_text('existing metadata')
         self.inputs = {}
-        for key in ('aviation', 'shipwrecks', 'storms', 'earthquakes'):
+        for key in ('aviation', 'storms', 'earthquakes'):
             path = self.root / f'{key}.json'
             path.write_text(json.dumps([{'latitude': 30, 'longitude': -80,
                                          'date': '2025-01-02', 'name': key}]))
@@ -70,6 +70,7 @@ class MergerTests(unittest.TestCase):
         self.inputs['aviation'].write_text(json.dumps([
             {'latitude': 30, 'longitude': -80, 'year': 2012, 'event_id': 'test'},
             {'latitude': 31, 'longitude': -80, 'year': 2012, 'event_id': 'test'},
+            {'latitude': 31, 'longitude': -80, 'year': 2012, 'event_id': 'test'},
         ]))
         self.inputs['earthquakes'].write_text(json.dumps([
             {'latitude': 30, 'longitude': -80, 'date': 0, 'magnitude': 4.5},
@@ -77,8 +78,8 @@ class MergerTests(unittest.TestCase):
         self.run_merger(self.args())
         rows = json.loads(self.output.read_text())
         metadata = json.loads(self.metadata.read_text())
-        self.assertEqual(len(rows), 5)
-        self.assertEqual(metadata['record_count'], 5)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(metadata['record_count'], 4)
         self.assertEqual(metadata['extra_event_id_records'], 1)
         self.assertEqual(metadata['categories']['aviation_accident']['record_count'], 2)
         self.assertEqual(metadata['categories']['aviation_accident']['year_range'], [2012, 2012])
@@ -126,8 +127,7 @@ class MergerTests(unittest.TestCase):
                          ['depth_km']['nonempty_count'], 1)
         notes = ' '.join(metadata['notes'])
         for snapshot_claim in ('year-only', 'stored as strings', 'unpopulated',
-                               'Earthquake dates are ISO strings',
-                               'Shipwreck dates include null'):
+                               'Earthquake dates are ISO strings'):
             self.assertNotIn(snapshot_claim, notes)
 
 

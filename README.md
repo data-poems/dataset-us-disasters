@@ -6,7 +6,6 @@ task_categories:
 tags:
   - disasters
   - aviation
-  - maritime
   - weather
   - seismic
   - geospatial
@@ -17,21 +16,27 @@ size_categories:
 dataset_info:
   splits:
     - name: train
-      num_examples: 54575
+      num_examples: 45222
 ---
 
 # US Disasters Mashup
 
-I combine aviation accidents, shipwrecks, severe storms, and earthquakes from four documented US government sources into one geocoded JSON file. The published payload contains **54,575 records**, including repeated aviation event IDs.
+I combine aviation accidents, severe storms, and earthquakes from three documented US government sources into one geocoded JSON file. The published payload contains **45,222 records**.
+
+## Corrected December 27, 2026
+
+Earlier copies had 54,575 records. If you use one, replace it.
+
+- **Shipwrecks are gone (3,653 records).** They were credited to NOAA under CC0, but they came from OpenStreetMap, which uses a different license. Most of them weren't in the United States.
+- **Exact repeats are gone (5,700 records).** 5,660 were aviation rows, 39 were storms, and one was an earthquake.
 
 ## What's In It
 
 | Category | Records | Source | Date Range |
 |----------|---------|--------|------------|
-| Aviation Accidents | 32,410 | NTSB | 1974-2018 |
-| Severe Storms | 14,770 | NOAA Storm Events | 1950-2025 |
-| Earthquakes | 3,742 | USGS | 2000-2025 |
-| Shipwrecks | 3,653 | NOAA AWOIS | 1435-2025 in unambiguous year-bearing values; many dates missing or truncated |
+| Aviation Accidents | 26,750 | NTSB | 1974-2018, year only |
+| Severe Storms | 14,731 | NOAA Storm Events | 1950-2025 |
+| Earthquakes | 3,741 | USGS | 2000-2025 |
 
 ## Fields
 
@@ -42,17 +47,15 @@ Every record has core fields (category, latitude, longitude, name, date, subcate
 | `category` | 100% | All |
 | `latitude` / `longitude` | 100% | All |
 | `name` | 100% | All; event description or location |
-| `subcategory` | 100% | Tornado, Flash Flood, seismic, maritime, aviation, etc. |
-| `date` | 94.3% | Includes mixed and partial shipwreck dates |
+| `subcategory` | 100% | Tornado, Flash Flood, seismic, aviation, etc. |
+| `date` | 100% | All; aviation dates are year-only |
 | `aircraft_type` | 59% | Aviation only |
 | `event_id` | 59% | Aviation only (NTSB event IDs) |
-| `magnitude` | 20% | Storms (strings) + Earthquakes (numbers) |
-| `fatalities` | 27% | Storms |
-| `injuries` | 27% | Storms |
-| `damage` | 26% | Storms (text format: "250K", "1.5M") |
-| `state` | 27% | Storms |
-| `vessel_type` | 0.6% | Shipwrecks (sparse) |
-| `cargo` | <0.1% | Shipwrecks (sparse) |
+| `magnitude` | 24% | Storms (strings) + Earthquakes (numbers) |
+| `fatalities` | 33% | Storms |
+| `injuries` | 33% | Storms |
+| `damage` | 32% | Storms (text format: "250K", "1.5M") |
+| `state` | 33% | Storms |
 | `depth_km` | 0% | Earthquakes (all null) |
 
 ### Example Records
@@ -94,11 +97,10 @@ A few things worth knowing if you're working with this data:
 
 - **Aviation dates are year-only.** Aviation records show `YYYY-01-01`. Some event IDs contain a different date-like prefix, which is not verified here as the accident date.
 - **Earthquake dates are ISO format** (`YYYY-MM-DD`), converted from Unix timestamps.
-- **Aviation records retain repeated IDs.** There are 32,410 aviation rows and 26,427 distinct event IDs: 5,983 extra rows across 4,763 repeated IDs. Rows differ for 321 of those IDs, so removing duplicates by ID can discard information.
+- **Some aviation IDs repeat.** There are 26,750 aviation rows and 26,427 distinct event IDs. 321 IDs appear on more than one row, and those rows differ, so removing duplicates by ID can discard information.
 - **Storm casualty fields are strings.** Convert `fatalities` and `injuries` to numbers before comparisons or totals. Storm `magnitude` is also a string or null.
-- **Shipwreck dates vary.** Only 519 of 3,653 are nonempty, and these include partial, approximate, and truncated text.
 - **Coverage is uneven.** These records are not a complete disaster census; category totals and date ranges do not establish changes in risk over time.
-- **Coordinates extend beyond CONUS.** Some records are in Hawaii, Alaska, territories, or international waters. Expected for aviation and maritime data.
+- **Coordinates extend beyond CONUS.** Some records are in Hawaii, Alaska, territories, or international waters. Expected for this data.
 - **`depth_km` is always null.** The field exists in the schema but was never populated.
 
 ## Loading
@@ -119,13 +121,11 @@ storm_fatalities = sum(int(d["fatalities"]) for d in storms)
 
 ## Retrieve and Explore
 
-The JSON files are stored with Git LFS. A clone without LFS objects contains pointer files rather than usable data. With Git and Git LFS installed:
+The JSON files are ordinary Git files as of December 27, 2026. Git LFS is no longer needed.
 
 ```bash
 git clone https://github.com/data-poems/dataset-us-disasters.git
 cd dataset-us-disasters
-git lfs install --local
-git lfs pull
 ```
 
 Loading JSON and rebuilding use Python 3's standard library. The notebook additionally requires Jupyter Notebook, pandas, and Matplotlib. No dependency versions are pinned in this repository. From the repository directory, with those packages already installed:
@@ -134,16 +134,15 @@ Loading JSON and rebuilding use Python 3's standard library. The notebook additi
 jupyter notebook demo_notebook.ipynb
 ```
 
-The notebook converts casualty fields to numbers. Its timeline uses parseable dates from 1950 through 2025; mixed or truncated shipwreck dates may be excluded.
+The notebook converts casualty fields to numbers. Its timeline covers 1950 through 2025.
 
 ## Rebuild
 
-The four source snapshots are **not included**. The original collection used the following JSON arrays, referenced from a `data_trove` upstream in repository history:
+The three source snapshots are **not included**. The original collection used the following JSON arrays, referenced from a `data_trove` upstream in repository history:
 
 | Argument | Original snapshot path |
 |----------|------------------------|
 | `--aviation` | `strange-places-mysterious-phenomena/individual/aviation_accidents.json` |
-| `--shipwrecks` | `strange-places-mysterious-phenomena/individual_complete/noaa_shipwrecks.json` |
 | `--storms` | `standalone-datasets/noaa-significant-storms/noaa_significant_storms.json` |
 | `--earthquakes` | `standalone-datasets/usgs-significant-earthquakes/usgs_significant_earthquakes.json` |
 
@@ -152,11 +151,10 @@ Obtain those snapshots from the original collection, or prepare compatible JSON 
 Each input must be an array of objects with `latitude`/`longitude` or `lat`/`lon`, and a string `date` or a `year`. Earthquake `date` also accepts Unix seconds, converted to an ISO date in UTC. Category fields read by the merger are:
 
 - Aviation: `aircraft_make`, `aircraft_model`, `event_id`.
-- Shipwrecks: `vessel_type`, `cargo`.
 - Storms: `event_type`, `magnitude`, `fatalities`, `injuries`, `damage_property`, `state`.
 - Earthquakes: `magnitude`, `depth`.
 
-Optional names come from `name`, `title`, or `location`. Records without usable coordinates are skipped. String dates are truncated to ten characters, and year-only dates become `YYYY-01-01`. The merger retains repeated IDs and does not coerce storm casualty fields.
+Optional names come from `name`, `title`, or `location`. Records without usable coordinates are skipped. String dates are truncated to ten characters, and year-only dates become `YYYY-01-01`. The merger drops rows that exactly repeat an earlier row, keeps repeated IDs whose rows differ, and does not coerce storm casualty fields.
 
 For example, with compatible snapshots under `inputs/`:
 
@@ -164,20 +162,18 @@ For example, with compatible snapshots under `inputs/`:
 python3 create_disaster_mashup.py --help
 python3 create_disaster_mashup.py \
   --aviation inputs/aviation_accidents.json \
-  --shipwrecks inputs/noaa_shipwrecks.json \
   --storms inputs/noaa_significant_storms.json \
   --earthquakes inputs/usgs_significant_earthquakes.json \
   --output rebuilt_disasters.json
 ```
 
-This writes `rebuilt_disasters.json` and `rebuilt_disasters_metadata.json`. Without `--output`, the merger replaces `disasters_mashup.json` and `disasters_mashup_metadata.json` beside the script. All four paths are required. Missing files, invalid inputs, and sources with no usable records fail before output files are opened. `--metadata` can select a separate metadata path; output directories must already exist.
+This writes `rebuilt_disasters.json` and `rebuilt_disasters_metadata.json`. Without `--output`, the merger replaces `disasters_mashup.json` and `disasters_mashup_metadata.json` beside the script. All three paths are required. Missing files, invalid inputs, and sources with no usable records fail before output files are opened. `--metadata` can select a separate metadata path; output directories must already exist.
 
 ## Sources
 
 The original collection identifies these public government sources; their live contents and the original snapshots have not been independently checked here:
 
 - [NTSB Aviation Safety Data](https://www.ntsb.gov/safety/data)
-- [NOAA AWOIS Wrecks & Obstructions](https://www.nauticalcharts.noaa.gov/data/wrecks-and-obstructions.html)
 - [NOAA Storm Events Database](https://www.ncdc.noaa.gov/stormevents/)
 - [USGS Earthquake Hazards](https://earthquake.usgs.gov/)
 
@@ -213,7 +209,7 @@ The metadata files describe the retained payload, including field types, nonempt
   "@context": "https://schema.org",
   "@type": "Dataset",
   "name": "US Disasters Mashup",
-  "description": "54,575 records from four documented government sources: NTSB aviation, NOAA shipwrecks and storms, and USGS earthquakes. Includes repeated aviation IDs and mixed shipwreck dates.",
+  "description": "45,222 records from three documented government sources: NTSB aviation, NOAA storms, and USGS earthquakes. Aviation dates are year-only.",
   "url": "https://github.com/data-poems/dataset-us-disasters",
   "sameAs": [
     "https://huggingface.co/datasets/lukeslp/us-disasters-mashup",
@@ -225,8 +221,8 @@ The metadata files describe the retained payload, including field types, nonempt
     "name": "Luke Steuber",
     "url": "https://lukesteuber.com"
   },
-  "keywords": ["disasters", "aviation accidents", "shipwrecks", "storms", "earthquakes", "geospatial", "united states"],
-  "temporalCoverage": "1435/2025",
+  "keywords": ["disasters", "aviation accidents", "storms", "earthquakes", "geospatial", "united states"],
+  "temporalCoverage": "1950/2025",
   "spatialCoverage": {
     "@type": "Place",
     "name": "United States and locations beyond its borders"
